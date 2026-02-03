@@ -1,0 +1,143 @@
+clear all
+clc
+
+% Part 1 step 2
+d = 10;  % length of steps (equals to angstroms)
+step_iterations = [25, 50, 150, 500, 2000, 6000];
+colors = ['r', 'w', 'b', 'y', 'g', 'm'];
+
+
+num_simulations = 25;
+mean_distances = zeros(length(step_iterations), 1);
+all_distances = cell(length(step_iterations), 1);
+% This creates a column cell array with one cell for each case (6 total),
+%...where each cell will store a vector of distances from the 25 simulations.
+
+
+% Part 1 step 3: Plot case 1 only
+N = step_iterations(1);
+path = zeros(N, 2);
+steps = zeros(N, 2);
+path(1,:) = [0, 0];
+my_step_list = randi(4, N, 1);  %  creates the randoms walks directions 
+
+for i = 2:N
+    if my_step_list(i) == 1
+        steps(i,:) = [0, d];      % Up
+    elseif my_step_list(i) == 2
+        steps(i,:) = [d, 0];      % Right
+    elseif my_step_list(i) == 3
+        steps(i,:) = [0, -d];     % Down
+    elseif my_step_list(i) == 4
+        steps(i,:) = [-d, 0];     % Left
+    end
+    path(i,:) = path(i-1,:) + steps(i,:);
+end
+
+figure(1)
+plot(path(:,1), path(:,2), 'b-');  % Line only
+axis equal
+xlabel('x')
+ylabel('y')
+title(['Random Walks of N=' num2str(N) ' steps of length a=' num2str(d) ' Angstroms'])
+
+% Part 1 step 4 plot all the 6 cases on top of each other
+figure(2)
+for j = 1:length(step_iterations)
+    N = step_iterations(j);
+    path = zeros(N, 2);
+    steps = zeros(N, 2);
+    path(1,:) = [0, 0];
+    my_step_list = randi(4, N, 1);  
+
+    for i = 2:N
+        if my_step_list(i) == 1
+            steps(i,:) = [0, d];
+        elseif my_step_list(i) == 2
+            steps(i,:) = [d, 0];
+        elseif my_step_list(i) == 3
+            steps(i,:) = [0, -d];
+        elseif my_step_list(i) == 4
+            steps(i,:) = [-d, 0];
+        end
+        path(i,:) = path(i-1,:) + steps(i,:);
+    end
+
+    plot(path(:,1), path(:,2), colors(mod(j-1, length(colors)) + 1)); hold on
+    % Note for the future:
+    % The colors(mod(j-1, length(colors)) + 1)) means that if there are any
+    % remainders aka modulus, of j-1 which is the starting or 0'th index all
+    % the way to the length of the vector colors, (0,5th), then the plus 1 shifts the
+    % indices back to 1 (1,6th)
+    % Since there are only 6 colors in the vector list and you are looping
+    % through more than 6 cases you need a way to have the code not like fail
+    % on you. SO we use modulus as like the remainder and use the colors again.
+end
+
+axis equal
+xlabel('x')
+ylabel('y')
+title(['Random Walk: Nsteps = 25 to 6000 steps of length a=' num2str(d) ' Angstroms'])
+hold off
+
+
+for j = 1:length(step_iterations)
+    N = step_iterations(j);
+    distances = zeros(num_simulations, 1);
+
+    for simulate = 1:num_simulations
+        path = zeros(N, 2);
+        steps = zeros(N, 2);
+        path(1,:) = [0, 0];
+        my_step_list = randi(4, N, 1);
+
+        for i = 2:N
+            if my_step_list(i) == 1
+                steps(i,:) = [0, d];
+            elseif my_step_list(i) == 2
+                steps(i,:) = [d, 0];
+            elseif my_step_list(i) == 3
+                steps(i,:) = [0, -d];
+            elseif my_step_list(i) == 4
+                steps(i,:) = [-d, 0];
+            end
+            path(i,:) = path(i-1,:) + steps(i,:);
+        end
+
+        distances(simulate) = sqrt(path(N,1)^2 + path(N,2)^2);
+    end
+
+    mean_distances(j) = mean(distances);
+    all_distances{j} = distances;
+end
+
+disp('Mean End-to-End Distances for Each Case:')
+for j = 1:length(step_iterations)
+    fprintf('Case %d (N = %d): Mean Distance = %.2f Angstroms\n', ...
+        j, step_iterations(j), mean_distances(j));
+end
+
+
+figure(3)
+for j = 1:length(step_iterations)
+    subplot(2,3,j)
+    histogram(all_distances{j})
+    title(['Histogram of Simulated Polymer End-to-End Distances: CASE ' num2str(j)])
+    xlabel('Polymer End-to-End Length')
+    ylabel('Number of Occurrences')
+end
+
+xvals = d .* step_iterations(:);
+yvals = mean_distances(:);
+
+figure(4)
+scatter(xvals, yvals, 60, 'filled'); hold on
+p = polyfit(xvals, yvals, 1);
+xline = linspace(min(xvals), max(xvals), 200);
+yline = polyval(p, xline);
+plot(xline, yline, 'r-', 'LineWidth', 1.5); hold off
+xlabel('d × N')
+ylabel('Mean End-to-End Distance')
+title('Mean End-to-End Distance vs d × N with Linear Trend Line')
+legend({'Data Points', ['y = ' num2str(p(1),'%.3f') 'x + ' num2str(p(2),'%.3f')]}, 'Location', 'northwest')
+grid on
